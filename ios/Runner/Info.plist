@@ -33,6 +33,13 @@
 	<string>Ứng dụng cần Bluetooth để ghép nối, cấu hình WiFi và điều khiển/giám sát van cục bộ khi không có Internet.</string>
 	<key>NSBluetoothPeripheralUsageDescription</key>
 	<string>Ứng dụng cần Bluetooth để ghép nối, cấu hình WiFi và điều khiển/giám sát van cục bộ khi không có Internet.</string>
+	<!-- flutter_blue_plus (quet/ket noi BLE - xem ble_service.dart) lien ket
+	     toi CoreLocation tren iOS vi lich su he dieu hanh coi quet Bluetooth
+	     co the suy ra vi tri - app nay KHONG dung vi tri that su, chi quet
+	     BLE de tim van gan do, nhung Apple van bat buoc khai bao purpose
+	     string cho API duoc lien ket toi. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Ứng dụng cần quyền này để quét và kết nối Bluetooth tới van gần đó (không dùng để xác định vị trí thực tế của bạn).</string>
 	<!-- file_picker (chon file .bin de nap OTA qua Bluetooth/AP - xem
 	     lib/screens/dashboard/ota_tab.dart) lien ket toi API camera/thu vien
 	     anh cua iOS cho CAC LOAI FILE KHAC ma no ho tro, du app nay chi dung
