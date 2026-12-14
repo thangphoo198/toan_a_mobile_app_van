@@ -3,8 +3,8 @@ import 'package:mqtt_client/mqtt_server_client.dart';
 
 /// Tao MqttClient cho nen tang native (Android/Windows/iOS/macOS/Linux) -
 /// dung MqttServerClient (dart:io WebSocket).
-/// [FIX] wss:// (khong con ws:// cleartext) - ket noi qua proxy /mqtt cua
-/// nginx tren domain toana.cloud (dung chung chung chi TLS voi REST API),
+/// [FIX] wss:// (khong con ws:// cleartext) - ket noi thang toi listener cua
+/// EMQX tren mqtt.domeeai.store:8084 (cong WSS, path /mqtt),
 /// KHONG con ket noi thang toi IP:9001 cua Mosquitto nhu truoc. Bat buoc
 /// phai the de bo duoc "android:usesCleartextTraffic" trong AndroidManifest
 /// (yeu cau chinh sach du lieu nhay cam cua Google Play, va Apple ATS chan

@@ -6,6 +6,9 @@ name: iOS Build & TestFlight
 on:
   workflow_dispatch: {}
 
+permissions:
+  contents: read
+
 jobs:
   build-and-upload:
     runs-on: macos-latest
@@ -15,10 +18,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.47.2'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub
 
       # [SIGNING] Import certificate (.p12) va provisioning profile vao may
       # ao macOS - mau chuan cua GitHub cho iOS code signing khong dung
@@ -53,13 +60,6 @@ jobs:
       - name: Build signed IPA
         run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 
-      - name: Upload IPA as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-release-ipa
-          path: build/ios/ipa/*.ipa
-          retention-days: 30
-
       # Giai ma API key tu base64 (secret luu base64 de tranh loi khi dan
       # noi dung nhieu dong vao GitHub Secrets) truoc khi dua vao action.
       - name: Decode App Store Connect API key
@@ -77,7 +77,12 @@ jobs:
             echo "::error::Giai ma xong nhung file AuthKey.p8 rong - kiem tra lai noi dung secret IOS_ASC_API_KEY_BASE64."
             exit 1
           fi
-          echo "Da giai ma AuthKey.p8, kich thuoc: $(wc -c < "$RUNNER_TEMP/AuthKey.p8") bytes"
+          while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            if [ -n "$line" ]; then
+              printf '::add-mask::%s\n' "$line"
+            fi
+          done < "$RUNNER_TEMP/AuthKey.p8"
           DELIM="ASC_KEY_EOF_$(date +%s%N)"
           {
             printf '%s<<%s\n' "key" "$DELIM"
@@ -90,9 +95,11 @@ jobs:
         run: echo "path=$(ls build/ios/ipa/*.ipa)" >> "$GITHUB_OUTPUT"
 
       - name: Upload to TestFlight
-        uses: apple-actions/upload-testflight-build@v1
+        uses: apple-actions/upload-testflight-build@v5.9.0
         with:
           app-path: ${{ steps.find_ipa.outputs.path }}
           issuer-id: ${{ secrets.IOS_ASC_ISSUER_ID }}
           api-key-id: ${{ secrets.IOS_ASC_KEY_ID }}
           api-private-key: ${{ steps.asc_key.outputs.key }}
+          backend: altool
+          wait-for-processing: 'true'

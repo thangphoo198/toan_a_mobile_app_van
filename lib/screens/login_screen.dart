@@ -1,7 +1,11 @@
-import 'package:flutter/material.dart';
+import '../widgets/language_selector.dart';
+import '../l10n/app_strings.dart';
+import '../state/language_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/material.dart';
 import '../state/auth_provider.dart';
 import 'main_shell.dart';
+import 'forgot_password_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -40,14 +44,14 @@ class _LoginScreenState extends State<LoginScreen> {
     final username = _loginUser.text.trim();
     final password = _loginPass.text;
     if (username.isEmpty || password.isEmpty) {
-      _showMsg('Vui lòng nhập đầy đủ tên đăng nhập/SĐT và mật khẩu.');
+      _showMsg('Vui lòng nhập đầy đủ tên đăng nhập/SĐT và mật khẩu.'.tr(context));
       return;
     }
     final ok = await auth.login(username, password);
     if (ok && mounted) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => MainShell()));
     } else if (mounted) {
-      _showMsg(auth.error ?? 'Đăng nhập thất bại.');
+      _showMsg(auth.error ?? 'Đăng nhập thất bại.'.tr(context));
     }
   }
 
@@ -60,35 +64,35 @@ class _LoginScreenState extends State<LoginScreen> {
     final password2 = _regPass2.text;
 
     if (username.length < 3) {
-      _showMsg('Tên đăng nhập phải từ 3 ký tự trở lên.');
+      _showMsg('Tên đăng nhập phải từ 3 ký tự trở lên.'.tr(context));
       return;
     }
     if (!RegExp(r'^[a-zA-Z0-9_.-]+$').hasMatch(username)) {
-      _showMsg('Tên đăng nhập chỉ được chứa chữ, số, dấu . _ -');
+      _showMsg('Tên đăng nhập chỉ được chứa chữ, số, dấu . _ -'.tr(context));
       return;
     }
     if (fullName.length < 2) {
-      _showMsg('Vui lòng nhập họ và tên.');
+      _showMsg('Vui lòng nhập họ và tên.'.tr(context));
       return;
     }
     if (!RegExp(r'^(\+84|0)\d{9,10}$').hasMatch(phone)) {
-      _showMsg('Số điện thoại không hợp lệ (vd: 0912345678).');
+      _showMsg('Số điện thoại không hợp lệ (vd: 0912345678).'.tr(context));
       return;
     }
     if (password.length < 6) {
-      _showMsg('Mật khẩu phải từ 6 ký tự trở lên.');
+      _showMsg('Mật khẩu phải từ 6 ký tự trở lên.'.tr(context));
       return;
     }
     if (password != password2) {
-      _showMsg('Mật khẩu nhập lại không khớp.');
+      _showMsg('Mật khẩu nhập lại không khớp.'.tr(context));
       return;
     }
 
     final ok = await auth.register(username, password, fullName, phone, email.isEmpty ? null : email);
     if (ok && mounted) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const MainShell()));
+      Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => MainShell()));
     } else if (mounted) {
-      _showMsg(auth.error ?? 'Tạo tài khoản thất bại.');
+      _showMsg(auth.error ?? 'Tạo tài khoản thất bại.'.tr(context));
     }
   }
 
@@ -98,6 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final auth = context.watch<AuthProvider>();
     final theme = Theme.of(context);
 
@@ -107,17 +112,19 @@ class _LoginScreenState extends State<LoginScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
+              constraints: BoxConstraints(maxWidth: 420),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  const Align(alignment: Alignment.centerRight, child: LanguageSelector()),
+                  const SizedBox(height: 24),
                   Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                       boxShadow: [
-                        BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.18), blurRadius: 24, offset: const Offset(0, 10)),
+                        BoxShadow(color: theme.colorScheme.primary.withValues(alpha: 0.18), blurRadius: 24, offset: Offset(0, 10)),
                       ],
                     ),
                     // Logo moi la wordmark rong (~4.9:1) - tang chieu rong mot chut
@@ -130,9 +137,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text('Smart Control Center', style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 32),
                   SegmentedButton<bool>(
-                    segments: const [
-                      ButtonSegment(value: false, label: Text('Đăng Nhập')),
-                      ButtonSegment(value: true, label: Text('Tạo Tài Khoản')),
+                    segments: [
+                      ButtonSegment(value: false, label: Text('Đăng Nhập'.tr(context))),
+                      ButtonSegment(value: true, label: Text('Tạo Tài Khoản'.tr(context))),
                     ],
                     selected: {_isRegisterPane},
                     onSelectionChanged: (s) => setState(() => _isRegisterPane = s.first),
@@ -142,14 +149,26 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (!_isRegisterPane) ...[
                     TextField(
                       controller: _loginUser,
-                      decoration: const InputDecoration(labelText: 'Tên đăng nhập hoặc SĐT', prefixIcon: Icon(Icons.person_outline)),
+                      decoration: InputDecoration(labelText: 'Tên đăng nhập hoặc SĐT'.tr(context), prefixIcon: Icon(Icons.person_outline)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _loginPass,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Mật khẩu', prefixIcon: Icon(Icons.lock_outline)),
+                      decoration: InputDecoration(labelText: 'Mật khẩu'.tr(context), prefixIcon: Icon(Icons.lock_outline)),
                       onSubmitted: (_) => _doLogin(auth),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: auth.busy ? null : () async {
+                          final reset = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialIdentifier: _loginUser.text.trim())),
+                          );
+                          if (mounted && reset == true) _loginPass.clear();
+                        },
+                        child: Text('Quên mật khẩu?'.tr(context)),
+                      ),
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
@@ -157,40 +176,40 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       child: auth.busy
                           ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Đăng Nhập'),
+                          : Text('Đăng Nhập'.tr(context)),
                     ),
                   ] else ...[
                     TextField(
                       controller: _regUser,
-                      decoration: const InputDecoration(labelText: 'Tên đăng nhập (≥3 ký tự)', prefixIcon: Icon(Icons.person_outline)),
+                      decoration: InputDecoration(labelText: 'Tên đăng nhập (≥3 ký tự)'.tr(context), prefixIcon: Icon(Icons.person_outline)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _regFullName,
-                      decoration: const InputDecoration(labelText: 'Họ và tên', prefixIcon: Icon(Icons.badge_outlined)),
+                      decoration: InputDecoration(labelText: 'Họ và tên'.tr(context), prefixIcon: Icon(Icons.badge_outlined)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _regPhone,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'Số điện thoại', prefixIcon: Icon(Icons.phone_outlined)),
+                      decoration: InputDecoration(labelText: 'Số điện thoại'.tr(context), prefixIcon: Icon(Icons.phone_outlined)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _regEmail,
-                      decoration: const InputDecoration(labelText: 'Email (tuỳ chọn)', prefixIcon: Icon(Icons.email_outlined)),
+                      decoration: InputDecoration(labelText: 'Email (tuỳ chọn)'.tr(context), prefixIcon: Icon(Icons.email_outlined)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _regPass,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Mật khẩu (≥6 ký tự)', prefixIcon: Icon(Icons.lock_outline)),
+                      decoration: InputDecoration(labelText: 'Mật khẩu (≥6 ký tự)'.tr(context), prefixIcon: Icon(Icons.lock_outline)),
                     ),
                     const SizedBox(height: 14),
                     TextField(
                       controller: _regPass2,
                       obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Nhập lại mật khẩu', prefixIcon: Icon(Icons.lock_outline)),
+                      decoration: InputDecoration(labelText: 'Nhập lại mật khẩu'.tr(context), prefixIcon: Icon(Icons.lock_outline)),
                       onSubmitted: (_) => _doRegister(auth),
                     ),
                     const SizedBox(height: 24),
@@ -199,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
                       child: auth.busy
                           ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Tạo Tài Khoản'),
+                          : Text('Tạo Tài Khoản'.tr(context)),
                     ),
                   ],
                 ],

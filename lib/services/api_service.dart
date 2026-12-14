@@ -10,7 +10,7 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
-/// Boc REST API cua backend (FastAPI tai https://toana.cloud/api - domain +
+/// Boc REST API cua backend (FastAPI tai https://domeeai.store/api - domain +
 /// HTTPS tu Let's Encrypt, xem app.py). [FIX] Truoc day dung IP tran qua HTTP
 /// - Google Play/Apple deu coi day la rui ro bao mat (du lieu nhay cam nhu
 /// mat khau/token dang truyen khong ma hoa), Apple con CHAN CUNG (ATS) neu
@@ -18,7 +18,39 @@ class ApiException implements Exception {
 /// IP tran gio KHONG con dung duoc nua (tra 404) - PHAI dung domain nay.
 /// Endpoint va contract khop 1:1 voi login.html/vans.html.
 class ApiService {
-  static const String baseUrl = 'https://toana.cloud/api';
+  static const String baseUrl = 'https://domeeai.store/api';
+
+  Future<String> requestPasswordReset(String identifier, String email) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/auth/forgot-password'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'identifier': identifier, 'email': email}),
+    ).timeout(const Duration(seconds: 30));
+    final data = _decode(res.body);
+    if (res.statusCode >= 400) {
+      throw ApiException(res.statusCode == 404
+          ? 'Máy chủ chưa hỗ trợ khôi phục mật khẩu.'
+          : data['detail']?.toString() ?? 'Không gửi được mã. Vui lòng thử lại.');
+    }
+    final challenge = data['challenge'];
+    if (challenge is! String || !RegExp(r'^[a-f0-9]{32}$').hasMatch(challenge)) {
+      throw ApiException('Phản hồi máy chủ không hợp lệ.');
+    }
+    return challenge;
+  }
+
+  Future<void> resetPassword(String challenge, String code, String password) async {
+    final res = await http.post(
+      Uri.parse('$baseUrl/auth/reset-password'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'challenge': challenge, 'code': code, 'new_password': password}),
+    ).timeout(const Duration(seconds: 30));
+    final data = _decode(res.body);
+    if (res.statusCode >= 400) {
+      throw ApiException(data['detail']?.toString() ?? 'Không đặt lại được mật khẩu.');
+    }
+    if (data['ok'] != true) throw ApiException('Phản hồi máy chủ không hợp lệ.');
+  }
 
   String? _token;
 
@@ -83,7 +115,8 @@ class ApiService {
   }
 
   Future<List<Van>> listVans() async {
-    final res = await http.get(Uri.parse('$baseUrl/vans'), headers: _authHeaders);
+    final res = await http.get(Uri.parse('$baseUrl/vans'), headers: _authHeaders)
+        .timeout(const Duration(seconds: 20));
     if (res.statusCode >= 400) {
       throw ApiException(_decode(res.body)['detail']?.toString() ?? 'Không tải được danh sách van');
     }

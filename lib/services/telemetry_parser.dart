@@ -100,28 +100,35 @@ class TelemetryParser {
       changed = true;
     }
 
+    // Only a standalone protocol status line may update these fields.
+    // Diagnostic logs also contain POS= (e.g. "[TIME] ... POS=0 POS_EN=1"),
+    // which describes a diagnostic signal rather than the valve's mode.
+    final statusLine = RegExp(
+      r'^POS=\d+(?:[ \t]+(?:MODEL|RUN|SCAN|ERR)=\d+)*[ \t]*\r?$',
+      multiLine: true,
+    ).firstMatch(raw)?.group(0) ?? '';
     // POS=<n> MODEL=<n> RUN=<0|1> SCAN=<0|1> ERR=<0|1>
-    final posM = RegExp(r'POS=(\d+)').firstMatch(raw);
+    final posM = RegExp(r'POS=(\d+)').firstMatch(statusLine);
     if (posM != null) {
       state.pos = int.tryParse(posM.group(1)!);
       changed = true;
     }
-    final modelM = RegExp(r'MODEL=(\d+)').firstMatch(raw);
+    final modelM = RegExp(r'MODEL=(\d+)').firstMatch(statusLine);
     if (modelM != null) {
       state.modelNum = int.tryParse(modelM.group(1)!);
       changed = true;
     }
-    final runM = RegExp(r'RUN=(\d+)').firstMatch(raw);
+    final runM = RegExp(r'RUN=(\d+)').firstMatch(statusLine);
     if (runM != null) {
       state.isRunning = runM.group(1) == '1';
       changed = true;
     }
-    final scanM = RegExp(r'SCAN=(\d+)').firstMatch(raw);
+    final scanM = RegExp(r'SCAN=(\d+)').firstMatch(statusLine);
     if (scanM != null) {
       state.isScanDone = scanM.group(1) == '1';
       changed = true;
     }
-    final errM = RegExp(r'ERR=(\d+)').firstMatch(raw);
+    final errM = RegExp(r'ERR=(\d+)').firstMatch(statusLine);
     if (errM != null) {
       state.isError = errM.group(1) == '1';
       changed = true;

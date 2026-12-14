@@ -1,3 +1,6 @@
+import '../l10n/app_strings.dart';
+import '../state/language_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 
 /// Card bao ngoai 1 nhom noi dung - tuong duong .card trong web client.
@@ -17,6 +20,7 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final theme = Theme.of(context);
     return Card(
       child: Padding(
@@ -61,6 +65,7 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -91,9 +96,10 @@ class StatBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final theme = Theme.of(context);
     return Container(
-      constraints: const BoxConstraints(minWidth: 148),
+      constraints: BoxConstraints(minWidth: 148),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerHighest.withValues(
@@ -131,7 +137,7 @@ void showSnack(BuildContext context, String message, {bool isError = false}) {
     SnackBar(
       content: Text(message),
       backgroundColor: isError ? Colors.red.shade700 : null,
-      duration: const Duration(seconds: 3),
+      duration: Duration(seconds: 3),
     ),
   );
 }
@@ -154,6 +160,7 @@ class OfflineLockNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     if (!locked) return child;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -200,11 +207,11 @@ Future<bool> confirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Huỷ'),
+          child: Text('Huỷ'.tr(context)),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Đồng ý'),
+          child: Text('Đồng ý'.tr(context)),
         ),
       ],
     ),

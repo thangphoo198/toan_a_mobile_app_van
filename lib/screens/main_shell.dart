@@ -1,7 +1,9 @@
+import '../l10n/app_strings.dart';
+import '../state/language_provider.dart';
+import 'package:provider/provider.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../models/van.dart';
 import '../services/prefs_service.dart';
 import '../state/dashboard_provider.dart';
@@ -67,7 +69,7 @@ class _MainShellState extends State<MainShell> {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Ngắt kết nối Bluetooth?'),
+          title: Text('Ngắt kết nối Bluetooth?'.tr(context)),
           content: Text(
             'Đang điều khiển/giám sát van "${current.van.displayName}" qua Bluetooth. '
             'Để chuyển sang van "${v.displayName}", cần ngắt kết nối này trước. Tiếp tục?',
@@ -75,11 +77,11 @@ class _MainShellState extends State<MainShell> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Hủy'),
+              child: Text('Hủy'.tr(context)),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ngắt & Chuyển Van'),
+              child: Text('Ngắt & Chuyển Van'.tr(context)),
             ),
           ],
         ),
@@ -95,7 +97,7 @@ class _MainShellState extends State<MainShell> {
     _eventsSub = provider.events.listen((msg) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg), duration: const Duration(seconds: 4)),
+        SnackBar(content: Text(msg), duration: Duration(seconds: 4)),
       );
     });
     // [NEW] Hoi truoc khi tu dong ket noi BLE khi mat MQTT (xem
@@ -107,9 +109,9 @@ class _MainShellState extends State<MainShell> {
       final controller = ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(msg),
-          duration: const Duration(seconds: 10),
+          duration: Duration(seconds: 10),
           action: SnackBarAction(
-            label: 'KẾT NỐI',
+            label: 'KẾT NỐI'.tr(context),
             onPressed: provider.confirmBleFallback,
           ),
         ),
@@ -159,7 +161,7 @@ class _MainShellState extends State<MainShell> {
         ? 'ONLINE'
         : onBle
             ? 'BLUETOOTH'
-            : (connecting ? 'ĐANG KẾT NỐI' : 'MẤT KẾT NỐI');
+            : (connecting ? 'ĐANG KẾT NỐI'.tr(context) : 'MẤT KẾT NỐI'.tr(context));
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Container(
@@ -183,11 +185,11 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  static const _noVanPlaceholder = Center(
+  Widget get _noVanPlaceholder => Center(
     child: Padding(
       padding: EdgeInsets.all(24),
       child: Text(
-        'Chưa chọn van nào.\nVào tab "Quản Lý Van" để chọn 1 van.',
+        'Chưa chọn van nào.\nVào tab "Quản Lý Van" để chọn 1 van.'.tr(context),
         textAlign: TextAlign.center,
       ),
     ),
@@ -205,15 +207,16 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final isVanListTab = _navIndex == 3;
     final isAccountTab = _navIndex == 4;
     final String title;
     if (isVanListTab) {
-      title = 'Quản Lý Van';
+      title = 'Quản Lý Van'.tr(context);
     } else if (isAccountTab) {
-      title = 'Tài Khoản';
+      title = 'Tài Khoản'.tr(context);
     } else {
-      title = _dashProvider?.van.displayName ?? 'Chưa chọn van';
+      title = _dashProvider?.van.displayName ?? 'Chưa chọn van'.tr(context);
     }
     final scaffold = Scaffold(
       appBar: AppBar(
@@ -233,19 +236,19 @@ class _MainShellState extends State<MainShell> {
           _dashboardTabOrPlaceholder((k) => VanSettingsTab(key: k), 'settings'),
           _dashboardTabOrPlaceholder((k) => SystemTab(key: k), 'system'),
           VanListTab(onSelectVan: _selectVan),
-          const AccountTab(),
+          AccountTab(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _navIndex,
         onDestinationSelected: _onDestinationSelected,
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Giám Sát'),
-          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Cài Đặt'),
-          NavigationDestination(icon: Icon(Icons.developer_board_outlined), selectedIcon: Icon(Icons.developer_board), label: 'Hệ Thống'),
-          NavigationDestination(icon: Icon(Icons.water_drop_outlined), selectedIcon: Icon(Icons.water_drop), label: 'Quản Lý Van'),
-          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Tài Khoản'),
+        destinations: [
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'Giám Sát'.tr(context)),
+          NavigationDestination(icon: Icon(Icons.tune_outlined), selectedIcon: Icon(Icons.tune), label: 'Cài Đặt'.tr(context)),
+          NavigationDestination(icon: Icon(Icons.developer_board_outlined), selectedIcon: Icon(Icons.developer_board), label: 'Hệ Thống'.tr(context)),
+          NavigationDestination(icon: Icon(Icons.water_drop_outlined), selectedIcon: Icon(Icons.water_drop), label: 'Quản Lý Van'.tr(context)),
+          NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Tài Khoản'.tr(context)),
         ],
       ),
     );

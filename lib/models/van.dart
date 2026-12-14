@@ -1,3 +1,5 @@
+import 'valve_model.dart';
+
 class Van {
   final int id;
   final String code;
@@ -48,17 +50,8 @@ class Van {
 
   String get displayName => (name != null && name!.isNotEmpty) ? name! : code;
 
-  // [FIX] Doi ten ma model theo dong "van 4 met khoi" (van4m3): F021->F041,
-  // F023->F043, 5021->S041, 5023->S043 - khop chuoi CH32 firmware thuc su
-  // phat ra (main.c/monitor.c), model la gia tri CH32 QUYET DINH, app chi
-  // hien thi lai (xem van_list_tab.dart/openEditVanModal uu tien gia tri
-  // SONG tu thiet bi thay vi gia tri da luu trong app).
-  static const Map<String, String> modelLabels = {
-    'F041': 'Van Cơ F041 (4m³)',
-    'F043': 'Van Lưu Lượng F043 (4m³)',
-    'S041': 'Van Cơ S041 (4m³)',
-    'S043': 'Van Lưu Lượng S043 (4m³)',
-  };
+  // Common picker options; live model labels are decoded by ValveModel.
+  static final Map<String, String> modelLabels = ValveModel.commonChoices;
 
-  String get modelLabel => modelLabels[model] ?? (model ?? '');
+  String get modelLabel => ValveModel.describe(model);
 }

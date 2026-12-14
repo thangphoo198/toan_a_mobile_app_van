@@ -1,3 +1,6 @@
+import '../../l10n/app_strings.dart';
+import '../../state/language_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'esp_settings_tab.dart';
 import 'ota_tab.dart';
@@ -15,6 +18,7 @@ class SystemTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final theme = Theme.of(context);
     return DefaultTabController(
       length: 3,
@@ -32,14 +36,14 @@ class SystemTab extends StatelessWidget {
               indicatorWeight: 3,
               labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-              tabs: const [
-                Tab(text: '🔄 Cập Nhật'),
+              tabs: [
+                Tab(text: '🔄 Cập Nhật'.tr(context)),
                 Tab(text: '📶 ESP32 & WiFi'),
                 Tab(text: '📟 Terminal'),
               ],
             ),
           ),
-          const Expanded(
+          Expanded(
             child: TabBarView(
               children: [
                 OtaTab(),
