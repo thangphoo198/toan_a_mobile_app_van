@@ -3,6 +3,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Boc SharedPreferences - tuong duong localStorage cua web client.
 class PrefsService {
+  Future<String> getLanguageCode() async {
+    final p = await SharedPreferences.getInstance();
+    return p.getString('language_code') ?? 'vi';
+  }
+
+  Future<void> setLanguageCode(String code) async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString('language_code', code);
+  }
+
   static const _kToken = 'van_auth_token';
   static const _kUser = 'van_auth_user';
   static const _kMqttHost = 'mqtt_host';
@@ -44,19 +54,17 @@ class PrefsService {
   }
 
   // --- Cau hinh MQTT broker (mac dinh khop voi web client) ---
-  // [FIX] host/port mac dinh gio la domain HTTPS (toana.cloud:443, qua proxy
-  // /mqtt cua nginx - dung wss:// khong con cleartext, xem
-  // mqtt_client_creator_io/web.dart) thay vi IP:9001 truoc day. Neu thiet bi
-  // da tung LUU (setMqttConfig()) gia tri IP cu tu ban cai truoc, "chua" lai
-  // ve mac dinh moi - gia tri cu gio da hong (Mosquitto khong con TLS truc
-  // tiep tren cong 9001).
+  // Broker moi: EMQX mqtt.domeeai.store, cong WSS 8084 (xem
+  // mqtt_client_creator_io/web.dart). May chu cu 103.143.207.89 (toana.cloud)
+  // da ngung: thiet bi con LUU (setMqttConfig()) gia tri cu thi "chua" ve
+  // mac dinh moi.
   Future<Map<String, dynamic>> getMqttConfig() async {
     final p = await SharedPreferences.getInstance();
-    var host = p.getString(_kMqttHost) ?? 'toana.cloud';
-    var port = p.getInt(_kMqttPort) ?? 443;
-    if (host == '103.143.207.89') {
-      host = 'toana.cloud';
-      port = 443;
+    var host = p.getString(_kMqttHost) ?? 'mqtt.domeeai.store';
+    var port = p.getInt(_kMqttPort) ?? 8084;
+    if (host == '103.143.207.89' || host == 'toana.cloud') {
+      host = 'mqtt.domeeai.store';
+      port = 8084;
     }
     return {
       'host': host,

@@ -4,6 +4,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:provider/provider.dart';
 import '../models/telemetry_state.dart';
 import '../models/van.dart';
+import '../models/valve_model.dart';
 import '../services/ble_service.dart';
 import '../services/prefs_service.dart';
 import '../services/telemetry_parser.dart';
@@ -131,8 +132,8 @@ class _BlePairScreenState extends State<BlePairScreen> {
 
     if (!mounted) return;
     _codeCtrl.text = _info.espMqttPrefix ?? '';
-    if (_info.mcuVan != null && Van.modelLabels.containsKey(_info.mcuVan)) {
-      _model = _info.mcuVan;
+    if (ValveModel.parse(_info.mcuVan) != null) {
+      _model = ValveModel.parse(_info.mcuVan)!.code;
     }
     setState(() => _step = _Step.deviceInfo);
   }
@@ -333,7 +334,7 @@ class _BlePairScreenState extends State<BlePairScreen> {
             statGrid([
               StatBox(label: 'Mã / Prefix MQTT', value: _info.espMqttPrefix ?? '--'),
               StatBox(label: 'Firmware ESP32', value: _info.espFw ?? '--'),
-              StatBox(label: 'Model Van', value: _model != null ? (Van.modelLabels[_model!] ?? _model!) : 'Chưa xác định'),
+              StatBox(label: 'Model Van', value: _model != null ? ValveModel.describe(_model) : 'Chưa xác định'),
             ]),
           ],
         ),
@@ -522,9 +523,12 @@ class _BlePairScreenState extends State<BlePairScreen> {
         TextField(controller: _nameCtrl, decoration: const InputDecoration(labelText: 'Tên hiển thị (tuỳ chọn)')),
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
-          initialValue: _model,
+          value: _model,
           decoration: const InputDecoration(labelText: 'Model van (tuỳ chọn)'),
-          items: Van.modelLabels.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
+          items: {
+            ...Van.modelLabels,
+            if (_model != null) _model!: ValveModel.describe(_model),
+          }.entries.map((e) => DropdownMenuItem(value: e.key, child: Text(e.value))).toList(),
           onChanged: (v) => setState(() => _model = v),
         ),
         const SizedBox(height: 20),

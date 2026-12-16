@@ -11,6 +11,38 @@ void main() {
     parser = TelemetryParser(state);
   });
 
+  test('diagnostic POS signal never overwrites the valve status', () {
+    parser.parse('POS=2 MODEL=1 RUN=1 SCAN=1 ERR=0');
+    parser.parse('[TIME] 14:37:28 (HW_Error: 0) POS=0 POS_EN=1 IRQ=23');
+    expect(state.pos, 2);
+    expect(state.modelNum, 1);
+    expect(state.isRunning, true);
+    expect(state.isScanDone, true);
+    expect(state.isError, false);
+  });
+
+  test('MON state survives interleaved diagnostic logs', () {
+    parser.parse('##MON##{"pos":2,"van":"F043","mod":"NONE",'
+        '"scan":true,"run":true,"err":false}##END##');
+    for (var i = 0; i < 10; i++) {
+      parser.parse('[TIME] 14:37:$i (HW_Error: 0) POS=0 POS_EN=1 IRQ=23');
+    }
+    expect(state.pos, 2);
+    expect(state.monPos, 2);
+    expect(state.isScanDone, true);
+    parser.parse('POS=3 MODEL=1 RUN=1 SCAN=1 ERR=0');
+    expect(state.pos, 3);
+  });
+
+  test('finds a real status line in a batch without parsing debug fields', () {
+    parser.parse('[DEBUG] POS=0 MODEL=3 RUN=0 SCAN=0 ERR=1\r\n'
+        'POS=2 MODEL=1 RUN=1 SCAN=1 ERR=0\r\n'
+        '[TIME] POS=0 POS_EN=1 IRQ=23');
+    expect(state.pos, 2);
+    expect(state.modelNum, 1);
+    expect(state.isError, false);
+  });
+
   test('parses ##MCU## block (mau thuc te tu thiet bi van_E6EBAC)', () {
     parser.parse(
       '##MCU##{"fw":"v1.1.0-OTA","id":"0x03510671","uid":"81B0ABCDEB5EBDE1FFFFFFFF","clk":48,"ee":"ok","rtc":"ok","van":"5023"}##END##',

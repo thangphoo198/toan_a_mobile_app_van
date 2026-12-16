@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../constants.dart';
-import '../../models/van.dart';
+import '../../models/valve_model.dart';
 import '../../state/dashboard_provider.dart';
 import '../../widgets/common.dart';
 
@@ -436,13 +436,15 @@ class _VanSettingsTabState extends State<VanSettingsTab> {
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: Van.modelLabels.entries.map((e) {
-                final modelNum = {'F041': 1, 'F043': 2, 'S041': 3, 'S043': 4}[e.key]!;
+              children: ValveModel.choicesForCapacity(
+                ValveModel.parse(t.mcuVan)?.capacity ?? 4,
+              ).entries.map((e) {
+                final modelNum = ValveModel.parse(e.key)!.firmwareType;
                 final selected = t.mcuVan == e.key;
                 return ChoiceChip(
                   label: Text('${e.key} — ${e.value}'),
                   selected: selected,
-                  onSelected: (_) async {
+                  onSelected: ValveModel.parse(t.mcuVan) == null ? null : (_) async {
                     final ok = await confirmDialog(context,
                         title: 'Chuyển sang ${e.key}?',
                         message: 'Chuyển sang mã van "${e.value}" (Mã $modelNum)? MCU sẽ lưu EEPROM và khởi động lại.');

@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import '../../widgets/language_selector.dart';
+import '../../l10n/app_strings.dart';
+import '../../state/language_provider.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter/material.dart';
 import '../../state/auth_provider.dart';
 import '../../state/theme_provider.dart';
 import '../../widgets/common.dart';
@@ -16,6 +19,7 @@ class AccountTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
@@ -54,7 +58,7 @@ class AccountTab extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: theme.colorScheme.onPrimary.withValues(alpha: 0.55), width: 2),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 12, offset: const Offset(0, 4))],
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.15), blurRadius: 12, offset: Offset(0, 4))],
                   ),
                   child: CircleAvatar(
                     radius: 42,
@@ -93,26 +97,31 @@ class AccountTab extends StatelessWidget {
         // AppBar roi, dat lai o day vua trung lap vua chi phan anh 1 trong 2
         // kenh (MQTT), gay hieu nham khi dang dung BLE du phong.
         SectionCard(
-          title: 'Thông Tin Cá Nhân',
+          title: 'Thông Tin Cá Nhân'.tr(context),
           icon: Icons.badge_outlined,
           children: [
             _InfoRow(
               icon: Icons.phone_outlined,
-              label: 'Số điện thoại',
-              value: (phone != null && phone.isNotEmpty) ? phone : 'Chưa cập nhật',
+              label: 'Số điện thoại'.tr(context),
+              value: (phone != null && phone.isNotEmpty) ? phone : 'Chưa cập nhật'.tr(context),
             ),
           ],
         ),
         SectionCard(
-          title: 'Giao Diện',
+          title: 'Ngôn Ngữ'.tr(context),
+          icon: Icons.language,
+          children: [const LanguageSelector()],
+        ),
+        SectionCard(
+          title: 'Giao Diện'.tr(context),
           icon: Icons.palette_outlined,
           children: [
             Consumer<ThemeProvider>(
               builder: (context, themeProvider, _) => SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Sáng')),
-                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Tối')),
-                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.smartphone_outlined), label: Text('Hệ thống')),
+                segments: [
+                  ButtonSegment(value: ThemeMode.light, icon: Icon(Icons.light_mode_outlined), label: Text('Sáng'.tr(context))),
+                  ButtonSegment(value: ThemeMode.dark, icon: Icon(Icons.dark_mode_outlined), label: Text('Tối'.tr(context))),
+                  ButtonSegment(value: ThemeMode.system, icon: Icon(Icons.smartphone_outlined), label: Text('Hệ thống'.tr(context))),
                 ],
                 selected: {themeProvider.mode},
                 onSelectionChanged: (s) => themeProvider.setMode(s.first),
@@ -121,10 +130,10 @@ class AccountTab extends StatelessWidget {
           ],
         ),
         SectionCard(
-          title: 'Thông Tin App',
+          title: 'Thông Tin App'.tr(context),
           icon: Icons.info_outline,
-          children: const [
-            ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text('Phiên bản'), trailing: Text('1.0.0')),
+          children: [
+            ListTile(contentPadding: EdgeInsets.zero, dense: true, title: Text('Phiên bản'.tr(context)), trailing: Text('1.0.0')),
           ],
         ),
         Padding(
@@ -137,14 +146,14 @@ class AccountTab extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(Icons.logout),
-            label: const Text('Đăng Xuất'),
+            label: Text('Đăng Xuất'.tr(context)),
             onPressed: () async {
-              final confirmed = await confirmDialog(context, title: 'Đăng xuất?', message: 'Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng.');
+              final confirmed = await confirmDialog(context, title: 'Đăng xuất?'.tr(context), message: 'Bạn sẽ cần đăng nhập lại để tiếp tục sử dụng.'.tr(context));
               if (!confirmed || !context.mounted) return;
               await context.read<AuthProvider>().logout();
               if (context.mounted) {
                 Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => const LoginScreen()),
+                  MaterialPageRoute(builder: (_) => LoginScreen()),
                   (route) => false,
                 );
               }
@@ -167,6 +176,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),

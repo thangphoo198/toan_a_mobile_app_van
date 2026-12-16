@@ -87,8 +87,8 @@ class DashboardProvider extends ChangeNotifier {
 
   MqttConnState connState = MqttConnState.disconnected;
   String? connError;
-  String host = 'toana.cloud';
-  int port = 443;
+  String host = 'mqtt.domeeai.store';
+  int port = 8084;
   String mqttUser = 'thangpro1998';
   String mqttPass = 'thang123';
 

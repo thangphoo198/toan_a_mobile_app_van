@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'models/valve_model.dart';
 
 class WaterMode {
   final String name;
@@ -17,18 +18,14 @@ const Map<int, WaterMode> kWaterModes = {
   5: WaterMode('Rửa Xuôi', 'Fast Rinse Mode', '🌊', Color(0xFF4ADE80)),
 };
 
-/// [FIX] Doi ma model theo dong "van 4 met khoi" (van4m3): F021->F041,
-/// F023->F043, 5021->S041, 5023->S043 - F021/F023/5021/5023 la ten CU, khong
-/// con dung (xem CH32 firmware main.c/monitor.c - noi PHAT SINH chuoi nay,
-/// app chi hien thi lai dung gia tri CH32 tra ve).
-/// Van luu luong (co do flow) la F043/S043 (modelNum 1/3, 0-based tu MODEL=).
-bool isFlowValveModel(String? modelCode) => modelCode == 'F043' || modelCode == 'S043';
+/// Model format: F/S + two capacity digits + 1 (timer) or 3 (flow).
+bool isFlowValveModel(String? modelCode) => ValveModel.parse(modelCode)?.isFlow ?? false;
 
 /// Van 3 cua (F041/F043) - KHONG co buoc Hoan Nguyen/Bu Muoi rieng (chi danh
 /// cho van 5 cua co binh muoi). Khop CHINH XAC firmware: motor3.c cycles
 /// cus_pos CHI trong 1/2/3 (xem MAX_MODE3 trong control_motor.h), khac han
 /// van 5 cua (motor5.c, cus_pos 1..5).
-bool isThreePortModel(String? modelCode) => modelCode == 'F041' || modelCode == 'F043';
+bool isThreePortModel(String? modelCode) => ValveModel.parse(modelCode)?.isThreePort ?? false;
 
 /// So vi tri (buoc) THAT SU co cua 1 model - dung de gioi han luoi GOTO/vong
 /// tron vi tri o app, khop dung max_pos ben firmware (control_motor.c:

@@ -1,8 +1,11 @@
+import '../l10n/app_strings.dart';
+import '../state/language_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 import '../constants.dart';
 import '../models/van.dart';
+import '../models/valve_model.dart';
 import '../state/auth_provider.dart';
 import '../state/van_list_provider.dart';
 import '../widgets/common.dart';
@@ -32,24 +35,24 @@ class _VanListTabState extends State<VanListTab> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Thêm Van Mới'),
+        title: Text('Thêm Van Mới'.tr(context)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: codeCtrl, decoration: const InputDecoration(labelText: 'Mã van (vd: VAN-01)')),
+              TextField(controller: codeCtrl, decoration: InputDecoration(labelText: 'Mã van (vd: VAN-01)'.tr(context))),
               const SizedBox(height: 10),
               TextField(
                 controller: prefixCtrl,
-                decoration: const InputDecoration(labelText: 'MQTT Topic Prefix (vd: van_E6EBAC)'),
+                decoration: InputDecoration(labelText: 'MQTT Topic Prefix (vd: van_E6EBAC)'.tr(context)),
               ),
               const SizedBox(height: 10),
-              TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Tên hiển thị (tuỳ chọn)')),
+              TextField(controller: nameCtrl, decoration: InputDecoration(labelText: 'Tên hiển thị (tuỳ chọn)'.tr(context))),
               const SizedBox(height: 10),
               StatefulBuilder(
                 builder: (ctx, setSt) => DropdownButtonFormField<String>(
-                  initialValue: model,
-                  decoration: const InputDecoration(labelText: 'Model van (tuỳ chọn)'),
+                  value: model,
+                  decoration: InputDecoration(labelText: 'Model van (tuỳ chọn)'.tr(context)),
                   items: Van.modelLabels.entries
                       .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
                       .toList(),
@@ -60,15 +63,15 @@ class _VanListTabState extends State<VanListTab> {
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Huỷ')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Thêm')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Huỷ'.tr(context))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text('Thêm'.tr(context))),
         ],
       ),
     );
 
     if (ok != true) return;
     if (codeCtrl.text.trim().isEmpty || prefixCtrl.text.trim().isEmpty) {
-      if (mounted) showSnack(context, 'Vui lòng nhập đủ mã van và MQTT prefix.', isError: true);
+      if (mounted) showSnack(context, 'Vui lòng nhập đủ mã van và MQTT prefix.'.tr(context), isError: true);
       return;
     }
     if (!mounted) return;
@@ -81,7 +84,7 @@ class _VanListTabState extends State<VanListTab> {
     );
     if (!mounted) return;
     if (!success) {
-      showSnack(context, provider.error ?? 'Không thêm được van.', isError: true);
+      showSnack(context, provider.error ?? 'Không thêm được van.'.tr(context), isError: true);
     }
   }
 
@@ -92,20 +95,20 @@ class _VanListTabState extends State<VanListTab> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(16, 16, 16, 4),
-              child: Align(alignment: Alignment.centerLeft, child: Text('Thêm Van Mới', style: TextStyle(fontWeight: FontWeight.w700))),
+              child: Align(alignment: Alignment.centerLeft, child: Text('Thêm Van Mới'.tr(context), style: TextStyle(fontWeight: FontWeight.w700))),
             ),
             ListTile(
               leading: const Icon(Icons.bluetooth),
-              title: const Text('Ghép nối qua Bluetooth'),
-              subtitle: const Text('Tự nhận mã van, cài WiFi trực tiếp từ điện thoại - không cần biết trước mã van'),
+              title: Text('Ghép nối qua Bluetooth'.tr(context)),
+              subtitle: Text('Tự nhận mã van, cài WiFi trực tiếp từ điện thoại - không cần biết trước mã van'.tr(context)),
               onTap: () => Navigator.pop(ctx, 'ble'),
             ),
             ListTile(
               leading: const Icon(Icons.edit_outlined),
-              title: const Text('Nhập mã van thủ công'),
-              subtitle: const Text('Dùng khi đã biết mã van và MQTT prefix'),
+              title: Text('Nhập mã van thủ công'.tr(context)),
+              subtitle: Text('Dùng khi đã biết mã van và MQTT prefix'.tr(context)),
               onTap: () => Navigator.pop(ctx, 'manual'),
             ),
             const SizedBox(height: 8),
@@ -115,7 +118,7 @@ class _VanListTabState extends State<VanListTab> {
     );
     if (!mounted) return;
     if (choice == 'ble') {
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BlePairScreen()));
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => BlePairScreen()));
     } else if (choice == 'manual') {
       _openAddDialog();
     }
@@ -123,6 +126,7 @@ class _VanListTabState extends State<VanListTab> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final auth = context.watch<AuthProvider>();
     final vanList = context.watch<VanListProvider>();
 
@@ -130,7 +134,32 @@ class _VanListTabState extends State<VanListTab> {
       body: RefreshIndicator(
         onRefresh: () => vanList.load(),
         child: vanList.loading
-            ? const Center(child: CircularProgressIndicator())
+            ? Center(child: CircularProgressIndicator())
+            : vanList.error != null && vanList.vans.isEmpty
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(24),
+                    children: [
+                      const SizedBox(height: 64),
+                      const Icon(Icons.cloud_off_outlined, size: 56),
+                      const SizedBox(height: 20),
+                      Text('Không tải được danh sách van',
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.titleLarge),
+                      const SizedBox(height: 12),
+                      Text(vanList.error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 12),
+                      const Text('Dữ liệu có thể chưa tải được từ máy chủ. '
+                          'Hãy thử lại trước khi thêm van mới.',
+                          textAlign: TextAlign.center),
+                      const SizedBox(height: 20),
+                      FilledButton.icon(
+                        onPressed: () => vanList.load(),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Thử lại'),
+                      ),
+                    ],
+                  )
             : vanList.vans.isEmpty
                 ? ListView(
                     children: [
@@ -176,7 +205,7 @@ class _VanListTabState extends State<VanListTab> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openAddMenu,
         icon: const Icon(Icons.add),
-        label: const Text('Thêm Van'),
+        label: Text('Thêm Van'.tr(context)),
       ),
     );
   }
@@ -232,7 +261,7 @@ class _VanCardState extends State<_VanCard> {
   Future<void> _deleteVan(BuildContext context, Van v) async {
     final confirmed = await confirmDialog(
       context,
-      title: 'Xoá van?',
+      title: 'Xoá van?'.tr(context),
       message: 'Xoá "${v.displayName}" khỏi tài khoản của bạn?'
           '${v.isOwner ? ' Mọi người đang được bạn chia sẻ van này cũng sẽ mất quyền truy cập.' : ''}',
     );
@@ -249,7 +278,7 @@ class _VanCardState extends State<_VanCard> {
   Future<void> _leaveVan(BuildContext context, Van v) async {
     final confirmed = await confirmDialog(
       context,
-      title: 'Rời khỏi van?',
+      title: 'Rời khỏi van?'.tr(context),
       message: 'Bạn sẽ không còn thấy "${v.displayName}" trong danh sách nữa. '
           'Chủ van (${v.ownerUsername ?? '?'}) có thể chia sẻ lại cho bạn bất cứ lúc nào.',
     );
@@ -291,6 +320,7 @@ class _VanCardState extends State<_VanCard> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final v = widget.van;
     final vanList = context.watch<VanListProvider>();
     final status = vanList.onlineStatus[v.mqttPrefix];
@@ -305,6 +335,11 @@ class _VanCardState extends State<_VanCard> {
     // tien model SONG (tu ##MCU##/##MON##, xem VanStatusChecker) - chi dung
     // v.model khi van dang offline/chua nhan duoc gi ca.
     final effectiveModel = vanList.liveModelByPrefix[v.mqttPrefix] ?? v.model;
+    final parsedModel = ValveModel.parse(effectiveModel);
+    final typeSuffix = parsedModel == null ? '' : ' - ${parsedModel.typeLabel}';
+    final modelDetails = parsedModel == null
+        ? effectiveModel
+        : '${parsedModel.code} (${parsedModel.capacity} m³)';
     // [FIX] Vi tri VO NGHIA trong luc dang quet (xem chu thich isScanning
     // trong monitor_tab.dart/control_tab.dart) - khong tra bang 1 vi tri cu/
     // sai con sot lai tu truoc do. Dung modeForPosition() (khong phai
@@ -346,12 +381,15 @@ class _VanCardState extends State<_VanCard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(v.displayName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                        Text(
+                          '${v.displayName}$typeSuffix',
+                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                        ),
                         // [FIX] Bo hien thi "Prefix: ..." theo yeu cau - chi con Ma van
                         // (va model neu co), Prefix la chi tiet ky thuat khong can thiet
                         // cho nguoi dung thuong.
                         Text(
-                          'Mã: ${v.code}${effectiveModel != null ? ' • ${Van.modelLabels[effectiveModel] ?? effectiveModel}' : ''}',
+                          'Mã: ${v.code}${modelDetails == null ? '' : ' • $modelDetails'}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         // [NEW] Van duoc NGUOI KHAC chia se - ghi ro chu thuc
@@ -411,7 +449,7 @@ class _VanCardState extends State<_VanCard> {
                   // trí: --" chung chung. Se tu chuyen ve chip che do binh
                   // thuong ngay khi co vi tri MOI (quet xong).
                   if (scanning)
-                    _infoChip(context, Icons.travel_explore_rounded, 'Đang quét', Colors.blueAccent)
+                    _infoChip(context, Icons.travel_explore_rounded, 'Đang quét'.tr(context), Colors.blueAccent)
                   else if (mode != null)
                     _infoChip(context, Icons.water_drop_outlined, '${mode.icon} ${mode.name}', Theme.of(context).colorScheme.primary)
                   else
@@ -419,7 +457,7 @@ class _VanCardState extends State<_VanCard> {
                   // [NEW] Bao dong co dang chay truc tiep tren the - dung chung
                   // 1 nguon trang thai voi nut NEXT ben duoi (VanStatusChecker).
                   if (running && !scanning)
-                    _infoChip(context, Icons.settings_ethernet_rounded, 'Đang chạy', Colors.blueAccent),
+                    _infoChip(context, Icons.settings_ethernet_rounded, 'Đang chạy'.tr(context), Colors.blueAccent),
                 ],
               ),
               const SizedBox(height: 8),
@@ -434,9 +472,9 @@ class _VanCardState extends State<_VanCard> {
                   icon: (_sendingNext || running || scanning)
                       ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
                       : const Icon(Icons.skip_next_rounded, size: 18),
-                  label: Text(!v.canControl ? 'Chỉ xem' : (scanning ? 'Đang quét' : (running ? 'Đang chạy' : 'NEXT'))),
+                  label: Text(!v.canControl ? 'Chỉ xem'.tr(context) : (scanning ? 'Đang quét'.tr(context) : (running ? 'Đang chạy'.tr(context) : 'NEXT'))),
                   style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 34),
+                    minimumSize: Size(0, 34),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     visualDensity: VisualDensity.compact,
                   ),
@@ -476,6 +514,7 @@ class _OnlineDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     final Color color;
     switch (status) {
       case VanOnlineStatus.online:
@@ -564,7 +603,7 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
   }
 
   Future<void> _revoke(int userId, String username) async {
-    final confirmed = await confirmDialog(context, title: 'Thu hồi chia sẻ?', message: 'Thu hồi quyền truy cập của "$username" với van này?');
+    final confirmed = await confirmDialog(context, title: 'Thu hồi chia sẻ?'.tr(context), message: 'Thu hồi quyền truy cập của "$username" với van này?');
     if (!confirmed || !mounted) return;
     final provider = context.read<VanListProvider>();
     final ok = await provider.revokeShare(widget.van.id, userId);
@@ -579,6 +618,7 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<LanguageProvider>();
     return AlertDialog(
       title: Text('Chia Sẻ "${widget.van.displayName}"'),
       content: SizedBox(
@@ -588,14 +628,14 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Đang chia sẻ với', style: Theme.of(context).textTheme.labelMedium),
+              Text('Đang chia sẻ với'.tr(context), style: Theme.of(context).textTheme.labelMedium),
               const SizedBox(height: 6),
               if (_shares == null && _loadError == null)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Center(child: CircularProgressIndicator()))
+                Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Center(child: CircularProgressIndicator()))
               else if (_loadError != null)
                 Text(_loadError!, style: const TextStyle(color: Colors.red))
               else if (_shares!.isEmpty)
-                Text('Chưa chia sẻ cho ai.', style: Theme.of(context).textTheme.bodySmall)
+                Text('Chưa chia sẻ cho ai.'.tr(context), style: Theme.of(context).textTheme.bodySmall)
               else
                 ..._shares!.map((s) => ListTile(
                       contentPadding: EdgeInsets.zero,
@@ -610,12 +650,12 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
                         onPressed: () => _revoke(s['user_id'] as int, s['username'] as String),
                       ),
                     )),
-              const Divider(height: 24),
-              Text('Chia sẻ cho người mới', style: Theme.of(context).textTheme.labelMedium),
+              Divider(height: 24),
+              Text('Chia sẻ cho người mới'.tr(context), style: Theme.of(context).textTheme.labelMedium),
               const SizedBox(height: 6),
               TextField(
                 controller: _identifierCtrl,
-                decoration: const InputDecoration(labelText: 'Tên đăng nhập hoặc số điện thoại', isDense: true),
+                decoration: InputDecoration(labelText: 'Tên đăng nhập hoặc số điện thoại'.tr(context), isDense: true),
               ),
               const SizedBox(height: 10),
               CheckboxListTile(
@@ -623,7 +663,7 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
                 dense: true,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: _canControl,
-                title: const Text('Cho phép Điều khiển (mở/đóng, chuyển vị trí)'),
+                title: Text('Cho phép Điều khiển (mở/đóng, chuyển vị trí)'.tr(context)),
                 onChanged: (v) => setState(() => _canControl = v ?? true),
               ),
               CheckboxListTile(
@@ -631,7 +671,7 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
                 dense: true,
                 controlAffinity: ListTileControlAffinity.leading,
                 value: _canConfigure,
-                title: const Text('Cho phép Cài đặt (WiFi, hẹn giờ, cập nhật firmware...)'),
+                title: Text('Cho phép Cài đặt (WiFi, hẹn giờ, cập nhật firmware...)'.tr(context)),
                 onChanged: (v) => setState(() => _canConfigure = v ?? false),
               ),
             ],
@@ -639,12 +679,12 @@ class _ShareVanDialogState extends State<_ShareVanDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text('Đóng'.tr(context))),
         FilledButton(
           onPressed: _sharing ? null : _share,
           child: _sharing
               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              : const Text('Chia Sẻ'),
+              : Text('Chia Sẻ'.tr(context)),
         ),
       ],
     );

@@ -55,6 +55,8 @@ class VanListProvider extends ChangeNotifier {
       vans = await api.listVans();
     } on ApiException catch (e) {
       error = e.message;
+    } on TimeoutException {
+      error = 'Máy chủ phản hồi quá lâu. Vui lòng thử tải lại danh sách van.';
     } catch (_) {
       error = 'Không tải được danh sách van.';
     } finally {
