@@ -4,10 +4,19 @@ name: iOS Build & TestFlight
 # runner ton phi tren rat nhieu phut so voi Linux/Windows, nen KHONG de tu
 # dong chay tren moi push/PR.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      upload_id:
+        description: 'App Store Connect delivery UUID to check without rebuilding'
+        required: false
+        type: string
+
+permissions:
+  contents: read
 
 jobs:
   build-and-upload:
+    if: ${{ inputs.upload_id == '' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,10 +24,14 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
+          flutter-version: '3.47.2'
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub
 
       # [SIGNING] Import certificate (.p12) va provisioning profile vao may
       # ao macOS - mau chuan cua GitHub cho iOS code signing khong dung
@@ -53,13 +66,6 @@ jobs:
       - name: Build signed IPA
         run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
 
-      - name: Upload IPA as workflow artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-release-ipa
-          path: build/ios/ipa/*.ipa
-          retention-days: 30
-
       # Giai ma API key tu base64 (secret luu base64 de tranh loi khi dan
       # noi dung nhieu dong vao GitHub Secrets) truoc khi dua vao action.
       - name: Decode App Store Connect API key
@@ -77,7 +83,12 @@ jobs:
             echo "::error::Giai ma xong nhung file AuthKey.p8 rong - kiem tra lai noi dung secret IOS_ASC_API_KEY_BASE64."
             exit 1
           fi
-          echo "Da giai ma AuthKey.p8, kich thuoc: $(wc -c < "$RUNNER_TEMP/AuthKey.p8") bytes"
+          while IFS= read -r line || [ -n "$line" ]; do
+            line="${line%$'\r'}"
+            if [ -n "$line" ]; then
+              printf '::add-mask::%s\n' "$line"
+            fi
+          done < "$RUNNER_TEMP/AuthKey.p8"
           DELIM="ASC_KEY_EOF_$(date +%s%N)"
           {
             printf '%s<<%s\n' "key" "$DELIM"
@@ -90,9 +101,62 @@ jobs:
         run: echo "path=$(ls build/ios/ipa/*.ipa)" >> "$GITHUB_OUTPUT"
 
       - name: Upload to TestFlight
-        uses: apple-actions/upload-testflight-build@v1
+        uses: apple-actions/upload-testflight-build@v5.9.0
         with:
           app-path: ${{ steps.find_ipa.outputs.path }}
           issuer-id: ${{ secrets.IOS_ASC_ISSUER_ID }}
           api-key-id: ${{ secrets.IOS_ASC_KEY_ID }}
           api-private-key: ${{ steps.asc_key.outputs.key }}
+          backend: altool
+          wait-for-processing: 'true'
+
+  verify-upload:
+    if: ${{ inputs.upload_id != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check App Store Connect processing
+        env:
+          UPLOAD_ID: ${{ inputs.upload_id }}
+          KEY_BASE64: ${{ secrets.IOS_ASC_API_KEY_BASE64 }}
+          KEY_ID: ${{ secrets.IOS_ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.IOS_ASC_ISSUER_ID }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { sign } from 'node:crypto';
+          import { setTimeout } from 'node:timers/promises';
+
+          const { UPLOAD_ID, KEY_BASE64, KEY_ID, ISSUER_ID } = process.env;
+          if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(UPLOAD_ID)) {
+            throw new Error('Expected a delivery UUID');
+          }
+          const encode = (object) => Buffer.from(JSON.stringify(object)).toString('base64url');
+          const now = Math.floor(Date.now() / 1000);
+          const header = encode({ alg: 'ES256', kid: KEY_ID, typ: 'JWT' });
+          const claims = encode({ iss: ISSUER_ID, iat: now, exp: now + 600, aud: 'appstoreconnect-v1' });
+          const message = `${header}.${claims}`;
+          const signature = sign('sha256', Buffer.from(message), {
+            key: Buffer.from(KEY_BASE64, 'base64'),
+            dsaEncoding: 'ieee-p1363',
+          }).toString('base64url');
+          const url = new URL(`https://api.appstoreconnect.apple.com/v1/buildUploads/${UPLOAD_ID}`);
+          url.searchParams.set('include', 'build');
+          url.searchParams.set('fields[builds]', 'version,processingState');
+          const headers = { Authorization: `Bearer ${message}.${signature}` };
+
+          for (let attempt = 0; attempt < 15; attempt++) {
+            const response = await fetch(url, { headers, signal: AbortSignal.timeout(15000) });
+            if (!response.ok) throw new Error(`Apple API returned HTTP ${response.status}`);
+            const { data, included = [] } = await response.json();
+            const upload = data.attributes;
+            const state = upload.state.state;
+            const build = included.find(({ type }) => type === 'builds')?.attributes;
+            const version = `${upload.cfBundleShortVersionString} (${upload.cfBundleVersion})`;
+            console.log(`${version} · upload: ${state} · build: ${build?.processingState ?? 'pending'}`);
+            if (build?.processingState === 'VALID') process.exit(0);
+            if (['FAILED', 'INVALID'].includes(build?.processingState) || state === 'FAILED') {
+              throw new Error('Apple could not process this upload');
+            }
+            await setTimeout(20000);
+          }
+          throw new Error('Apple is still processing the uploaded build');
+          NODE
